@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: aws-imds-packet-analyzer
+spec:
+  selector:
+    matchLabels:
+      app: aws-imds-packet-analyzer
+  template:
+    metadata:
+      labels:
+        app: aws-imds-packet-analyzer
+    spec:
+      serviceAccountName: aws-imds-packet-analyzer
+      hostNetwork: true
+      hostPID: true
+      containers:
+      - name: analyzer
+        image: aws-imds-packet-analyzer:latest
+        imagePullPolicy: Always
+        securityContext:
+          privileged: true
+          capabilities:
+            add:
+            - SYS_ADMIN
+            - NET_ADMIN
+            - BPF
+        volumeMounts:
+        - name: sys
+          mountPath: /sys
+          readOnly: true
+        - name: kernel-debug
+          mountPath: /sys/kernel/debug
+        - name: lib-modules
+          mountPath: /lib/modules
+          readOnly: true
+        - name: usr-src
+          mountPath: /usr/src
+          readOnly: true
+        - name: logs
+          mountPath: /var/log/imds
+        resources:
+          limits:
+            cpu: "500m"
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+      volumes:
+      - name: sys
+        hostPath:
+          path: /sys
+          type: Directory
+      - name: kernel-debug
+        hostPath:
+          path: /sys/kernel/debug
+          type: Directory
+      - name: lib-modules
+        hostPath:
+          path: /lib/modules
+          type: Directory
+      - name: usr-src
+        hostPath:
+          path: /usr/src
+          type: DirectoryOrCreate
+      - name: logs
+        hostPath:
+          path: /var/log/imds
+          type: DirectoryOrCreate
+      tolerations:
+      - operator: Exists
